@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#205740">
+  <title>Today · AI Meal Planner</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <a class="brand" href="#today"><span class="brand-mark" aria-hidden="true">◒</span> AI Meal Planner</a>
+    <div class="tools"><a id="login-link" href="#login">Log in</a><button id="logout" hidden>Log out</button><button id="theme" aria-pressed="false">Dark mode</button></div>
+  </header>
+  <div class="layout">
+    <nav aria-label="Main navigation">
+      <a href="#today"><span aria-hidden="true">◉</span>Today</a>
+      <a href="#plan"><span aria-hidden="true">▤</span>Meal plan</a>
+      <a href="#shopping"><span aria-hidden="true">☷</span>Shopping</a>
+      <a href="#progress"><span aria-hidden="true">↗</span>Progress</a>
+      <a href="#profile"><span aria-hidden="true">◎</span>Profile</a>
+    </nav>
+    <main id="main" tabindex="-1">
+      <div class="connection">
+        <p id="connection" role="status">Checking the API and database…</p>
+        <button id="retry" hidden>Retry connection</button>
+      </div>
+      <div id="screen"></div>
+      <footer>Meal planning and nutrition information are for general guidance and do not constitute medical advice.</footer>
+    </main>
+  </div>
+  <template id="today">
+    <p class="eyebrow" id="date"></p>
+    <h1>Today</h1>
+    <p class="intro">See what’s on the menu and how it fits your day.</p>
+    <div class="today-grid">
+      <section class="nutrition" aria-labelledby="nutrition-title">
+        <h2 id="nutrition-title">Your daily plate</h2>
+        <div class="plate" aria-label="Calories left are unavailable">
+          <span class="total" aria-hidden="true">—</span>
+          <span>Calories left</span>
+        </div>
+        <dl class="macros">
+          <div><dt>Protein</dt><dd>Unavailable</dd></div>
+          <div><dt>Carbs</dt><dd>Unavailable</dd></div>
+          <div><dt>Fat</dt><dd>Unavailable</dd></div>
+        </dl>
+        <a href="#profile">View profile and goals</a>
+      </section>
+      <section class="panel" aria-labelledby="meals-title">
+        <h2 id="meals-title">On the menu</h2>
+        <ol class="timeline">
+          <li>Breakfast</li><li>Lunch</li><li>Dinner</li>
+        </ol>
+        <p>Today's meals will appear when meal planning is connected.</p>
+        <a class="action" href="#plan">View meal plan</a>
+        <div class="log-note">
+          <h3>Food log</h3>
+          <div id="diary"></div>
+        </div>
+      </section>
+    </div>
+  </template>
+  <template id="plan">
+    <h1>Meal plan</h1>
+    <p class="intro">A week of meals organized around your daily targets.</p>
+    <section class="panel">
+      <h2>Weekly meals</h2>
+      <p>Generating a plan, switching between its days, and swapping meals require the meal plan API.</p>
+      <a class="action" href="#profile">View profile and goals</a>
+    </section>
+  </template>
+  <template id="shopping">
+    <h1>Shopping list</h1>
+    <p class="intro">Shop by category with quantities combined across meals.</p>
+    <section class="panel">
+      <h2>Groceries for the week</h2>
+      <p>The shopping list service needs a saved meal plan before it can group ingredients and merge quantities.</p>
+      <a class="action" href="#plan">View meal plan</a>
+    </section>
+  </template>
+  <template id="progress">
+    <h1>Progress</h1>
+    <p class="intro">See how your intake and weight change over time.</p>
+    <section class="panel">
+      <h2>Your week in review</h2>
+      <p>Calorie averages, macro trends, and weight history require the analytics and weight log APIs.</p>
+      <a class="action" href="#today">Back to Today</a>
+    </section>
+  </template>
+  <template id="profile">
+    <h1>Profile and goals</h1>
+    <p class="intro">Set your goals and food preferences to get daily targets.</p>
+    <section class="panel">
+      <h2>Daily targets</h2>
+      <p>Editing your profile and calculating targets require the profile API and an account.</p>
+      <a class="action" href="#register">View account setup</a>
+    </section>
+  </template>
+  <template id="login">
+    <div class="account">
+      <h1>Log in</h1>
+      <section class="panel">
+        <h2>Account access</h2>
+        <form class="auth-form" data-mode="login">
+          <label>Email<input name="email" type="email" autocomplete="username" required></label>
+          <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+          <button class="action" type="submit">Log in</button>
+          <p class="feedback" role="status"></p>
+        </form>
+        <a class="action" href="#register">View registration</a>
+      </section>
+    </div>
+  </template>
+  <template id="register">
+    <div class="account">
+      <h1>Register</h1>
+      <section class="panel">
+        <h2>Create an account</h2>
+        <form class="auth-form" data-mode="register">
+          <label>Email<input name="email" type="email" autocomplete="username" required></label>
+          <label>Password <small>At least 12 characters</small><input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+          <button class="action" type="submit">Create account</button>
+          <p class="feedback" role="status"></p>
+        </form>
+        <a class="action" href="#login">Back to login</a>
+      </section>
+    </div>
+  </template>
+  <template id="food-diary">
+    <form id="food-form">
+      <label>Food name<input name="name" maxlength="120" required></label>
+      <label>Serving<input name="serving" placeholder="e.g. 1 bowl" maxlength="80" required></label>
+      <div class="nutrition-fields">
+        <label>Calories<input name="calories" type="number" min="0" max="20000" required></label>
+        <label>Protein (g)<input name="protein" type="number" min="0" max="5000" step="0.1" required></label>
+        <label>Carbs (g)<input name="carbs" type="number" min="0" max="5000" step="0.1" required></label>
+        <label>Fat (g)<input name="fat" type="number" min="0" max="5000" step="0.1" required></label>
+      </div>
+      <button class="action" type="submit">Log food</button>
+    </form>
+    <p id="diary-status" class="feedback" role="status"></p>
+    <ul id="entries" class="entries"></ul>
+    <div class="diary-actions">
+      <button type="button" id="more-food" hidden>Load more</button>
+      <button type="button" id="sample-food">Add sample foods</button>
+      <button type="button" id="retry-food" hidden>Retry</button>
+    </div>
+  </template>
+</body>
+</html>
