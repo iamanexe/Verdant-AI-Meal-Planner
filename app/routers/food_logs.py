@@ -2,7 +2,7 @@ from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Response
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.models import FoodLog
@@ -18,6 +18,15 @@ SAMPLE_FOODS = (
 )
 
 
+def nutrition_sum():
+    return (
+        func.coalesce(func.sum(FoodLog.calories), 0).label("calories"),
+        func.coalesce(func.sum(FoodLog.protein), 0).label("protein"),
+        func.coalesce(func.sum(FoodLog.carbs), 0).label("carbs"),
+        func.coalesce(func.sum(FoodLog.fat), 0).label("fat"),
+    )
+
+
 @router.get("")
 def list_food(
     log_date: date,
@@ -28,12 +37,7 @@ def list_food(
 ) -> FoodPage:
     filters = (FoodLog.user_id == user.id, FoodLog.log_date == log_date)
     rows = db.scalars(select(FoodLog).where(*filters).order_by(FoodLog.id.desc()).offset(offset).limit(limit + 1)).all()
-    totals = db.execute(select(
-        func.coalesce(func.sum(FoodLog.calories), 0).label("calories"),
-        func.coalesce(func.sum(FoodLog.protein), 0).label("protein"),
-        func.coalesce(func.sum(FoodLog.carbs), 0).label("carbs"),
-        func.coalesce(func.sum(FoodLog.fat), 0).label("fat"),
-    ).where(*filters)).one()
+    totals = db.execute(select(*nutrition_sum()).where(*filters)).one()
     return FoodPage(
         items=[SavedFood.model_validate(row) for row in rows[:limit]],
         next_offset=offset + limit if len(rows) > limit else None,
@@ -68,3 +72,16 @@ def remove_food(entry_id: int, user: CurrentUser, db: Database) -> Response:
         raise HTTPException(404, "Food entry not found.")
     db.commit()
     return Response(status_code=204)
+
+
+@router.put("/{entry_id}")
+def edit_food(entry_id: int, body: FoodEntry, user: CurrentUser, db: Database) -> SavedFood:
+    item = db.scalar(
+        update(FoodLog).where(FoodLog.id == entry_id, FoodLog.user_id == user.id)
+        .values(**body.model_dump(), sample_key=None).returning(FoodLog)
+    )
+    if item is None:
+        raise HTTPException(404, "Food entry not found.")
+    result = SavedFood.model_validate(item)
+    db.commit()
+    return result

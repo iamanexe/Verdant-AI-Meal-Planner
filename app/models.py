@@ -1,5 +1,6 @@
 from datetime import date, datetime
 
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, UniqueConstraint, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -35,3 +36,28 @@ class FoodLog(Base):
     carbs: Mapped[float]
     fat: Mapped[float]
     sample_key: Mapped[str | None] = mapped_column(String(32))
+
+
+class NutritionProfile(Base):
+    __tablename__ = "nutrition_profiles"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    settings: Mapped[dict] = mapped_column(JSONB)
+
+
+class StoredPlan(Base):
+    __tablename__ = "meal_plans"
+    __table_args__ = (Index("ix_meal_plans_user_id_id", "user_id", "id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    content: Mapped[dict] = mapped_column(JSONB)
+    generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ShoppingCheck(Base):
+    __tablename__ = "shopping_checks"
+
+    plan_id: Mapped[int] = mapped_column(ForeignKey("meal_plans.id", ondelete="CASCADE"), primary_key=True)
+    item_id: Mapped[int] = mapped_column(primary_key=True)
+    checked: Mapped[bool]

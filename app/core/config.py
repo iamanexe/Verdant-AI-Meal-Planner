@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     postgres_port: int = Field(default=5432, ge=1, le=65535)
     jwt_secret: SecretStr = Field(min_length=32)
 
+    gemini_api_key: SecretStr | None = None
+
     @property
     def database_url(self) -> URL:
         return URL.create(

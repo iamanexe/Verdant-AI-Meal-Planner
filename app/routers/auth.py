@@ -3,7 +3,7 @@ from typing import Annotated
 
 import jwt
 from argon2 import PasswordHasher
-from argon2.exceptions import VerifyMismatchError
+from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
@@ -72,10 +72,13 @@ def login(body: Credentials, db: Database) -> AccessToken:
     user = db.scalar(select(User).where(User.email == body.email.casefold()))
     try:
         passwords.verify(user.password_hash if user else dummy_hash, body.password)
-    except VerifyMismatchError as exc:
+    except (VerificationError, InvalidHashError) as exc:
         raise unauthorized("Check your email and password.") from exc
     if user is None:
         raise unauthorized("Check your email and password.")
+    if passwords.check_needs_rehash(user.password_hash):
+        user.password_hash = passwords.hash(body.password)
+        db.commit()
     token = jwt.encode(
         {"sub": str(user.id), "exp": datetime.now(timezone.utc) + timedelta(hours=1)},
         get_settings().jwt_secret.get_secret_value(),

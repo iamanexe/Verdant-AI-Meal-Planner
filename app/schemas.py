@@ -54,3 +54,7 @@ class FoodPage(BaseModel):
     items: list[SavedFood]
     next_offset: int | None
     totals: NutritionTotals
+
+
+class DailyNutrition(NutritionTotals):
+    log_date: date
