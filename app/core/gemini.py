@@ -18,7 +18,7 @@ def provider_schema(schema):
         return {
             key: provider_schema(value)
             for key, value in schema.items()
-            if key not in {"minLength", "maxLength", "exclusiveMinimum"}
+            if key not in {"minLength", "maxLength", "exclusiveMinimum", "minimum", "maximum", "minItems", "maxItems"}
         }
     if isinstance(schema, list):
         return [provider_schema(value) for value in schema]
